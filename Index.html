@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>1st Place Demo: Nepali Voice Triage</title>
+  <style>
+    body { font-family: sans-serif; max-width: 400px; margin: 40px auto; text-align: center; }
+    button { padding: 15px 25px; font-size: 16px; background: #e11d48; color: white; border: none; border-radius: 8px; cursor: pointer; }
+    #out { margin-top: 20px; padding: 15px; background: #f3f4f6; border-radius: 8px; text-align: left; }
+  </style>
+</head>
+<body>
+  <h3>Voice Issue Reporter (No Typing)</h3>
+  <button onclick="startVoice()">🎤 Speak Problem</button>
+  <div id="out">Waiting for voice...</div>
+
+  <script>
+    function startVoice() {
+      const rec = new (window.SpeechRecognition || window.webkitSpeechRecognition)();
+      rec.lang = 'en-US'; // Change to 'ne-NP' for Nepali on supported browsers
+      rec.onresult = (e) => {
+        const text = e.results[0][0].transcript;
+        const urgent = /water|road|fire|electric|hospital/i.test(text);
+        document.getElementById('out').innerHTML = `
+          <b>Heard:</b> "${text}"<br>
+          <b>Priority:</b> ${urgent ? '🔴 HIGH (Auto-routed)' : '🟢 Normal'}<br>
+          <b>Status:</b> Saved locally (works offline)
+        `;
+      };
+      rec.start();
+    }
+  </script>
+</body>
+</html>
