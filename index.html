@@ -1,33 +1,98 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
 <head>
-  <title>1st Place Demo: Nepali Voice Triage</title>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Hackathon MVP Notice — Voice Reporter</title>
   <style>
-    body { font-family: sans-serif; max-width: 400px; margin: 40px auto; text-align: center; }
-    button { padding: 15px 25px; font-size: 16px; background: #e11d48; color: white; border: none; border-radius: 8px; cursor: pointer; }
-    #out { margin-top: 20px; padding: 15px; background: #f3f4f6; border-radius: 8px; text-align: left; }
+    :root {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --text: #f8fafc;
+      --muted: #cbd5e1;
+      --accent: #f59e0b;
+      --border: #334155;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+
+    .card {
+      width: 100%;
+      max-width: 620px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-left: 6px solid var(--accent);
+      border-radius: 14px;
+      padding: 24px;
+      box-shadow: 0 20px 40px rgba(0, 0, 0, 0.35);
+    }
+
+    .badge {
+      display: inline-block;
+      font-size: 0.8rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: #fde68a;
+      background: rgba(245, 158, 11, 0.16);
+      border: 1px solid rgba(245, 158, 11, 0.45);
+      padding: 5px 10px;
+      border-radius: 999px;
+      margin-bottom: 14px;
+    }
+
+    h1 {
+      font-size: 1.35rem;
+      line-height: 1.35;
+      margin-bottom: 12px;
+    }
+
+    p {
+      font-size: 1rem;
+      line-height: 1.65;
+      color: var(--muted);
+      margin-bottom: 14px;
+    }
+
+    .ne {
+      font-size: 0.96rem;
+      color: var(--text);
+      background: rgba(15, 23, 42, 0.65);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px 14px;
+    }
   </style>
 </head>
 <body>
-  <h3>Voice Issue Reporter (No Typing)</h3>
-  <button onclick="startVoice()">🎤 Speak Problem</button>
-  <div id="out">Waiting for voice...</div>
-
-  <script>
-    function startVoice() {
-      const rec = new (window.SpeechRecognition || window.webkitSpeechRecognition)();
-      rec.lang = 'en-US'; // Change to 'ne-NP' for Nepali on supported browsers
-      rec.onresult = (e) => {
-        const text = e.results[0][0].transcript;
-        const urgent = /water|road|fire|electric|hospital/i.test(text);
-        document.getElementById('out').innerHTML = `
-          <b>Heard:</b> "${text}"<br>
-          <b>Priority:</b> ${urgent ? '🔴 HIGH (Auto-routed)' : '🟢 Normal'}<br>
-          <b>Status:</b> Saved locally (works offline)
-        `;
-      };
-      rec.start();
-    }
-  </script>
+  <main class="card">
+    <span class="badge">Prototype Disclosure</span>
+    <h1>Hackathon MVP Notice</h1>
+    <p>
+      This is a hackathon MVP. SOS and location features are prototypes; real SMS,
+      police calls, background tracking, and emergency notifications are not yet
+      fully configured.
+    </p>
+    <div class="ne">
+      यो एक ह्याकाथन MVP हो। SOS र लोकेसन फिचरहरू प्रोटोटाइप मात्र हुन्; रियल SMS,
+      पुलिस कल, ब्याकग्राउन्ड ट्र्याकिङ र आपत्कालीन नोटिफिकेसनहरू अझै पूर्ण रूपमा
+      जोडिएका छैनन्।
+    </div>
+  </main>
 </body>
 </html>
