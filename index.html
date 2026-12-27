@@ -6,368 +6,464 @@
   <title>SewaSlip v2 — Public Service Receipt & SLA Escalation</title>
   <style>
     :root {
-      --bg: #0e1116;
-      --panel: #161b22;
-      --card: #1d242e;
-      --border: #2d3748;
-      --text: #f3f6fa;
-      --muted: #9aa7b8;
-      --gold: #e5b84b;
-      --ok: #2ea043;
-      --warn: #d29922;
-      --bad: #f85149;
+      --bg: #0f141c;
+      --panel: #171f2c;
+      --card: #1d2738;
+      --border: #2c3a52;
+      --text: #eef2f7;
+      --muted: #9aa9bf;
+      --gold: #f5b942;
+      --green: #22c55e;
+      --red: #ef4444;
+      --amber: #f59e0b;
+      --blue: #38bdf8;
     }
-    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
-    body { margin: 0; background: var(--bg); color: var(--text); padding: 20px; }
-    .wrap { max-width: 1120px; margin: 0 auto; }
-    header { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px; align-items: center; margin-bottom: 18px; }
-    h1 { margin: 0; font-size: 1.5rem; letter-spacing: -0.02em; }
-    .tag { color: var(--gold); font-size: 0.85rem; }
-    .top-actions { display: flex; flex-wrap: wrap; gap: 8px; }
-    .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px; margin-bottom: 18px; }
-    .kpi { background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 12px 14px; }
-    .kpi b { display: block; font-size: 1.4rem; margin-top: 4px; }
-    .grid { display: grid; grid-template-columns: 350px 1fr; gap: 16px; }
-    @media (max-width: 860px) { .grid { grid-template-columns: 1fr; } }
-    .panel { background: var(--panel); border: 1px solid var(--border); border-radius: 12px; padding: 16px; }
-    label { display: block; font-size: 0.8rem; color: var(--muted); margin-top: 10px; margin-bottom: 4px; }
-    select, input {
-      width: 100%; padding: 9px 10px; border-radius: 8px; border: 1px solid var(--border);
-      background: var(--bg); color: var(--text); font-size: 0.92rem;
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      padding: 20px;
     }
+    .wrap { max-width: 1180px; margin: 0 auto; }
+    header {
+      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center;
+      gap: 12px; padding-bottom: 16px; border-bottom: 1px solid var(--border);
+    }
+    h1 { margin: 0; font-size: 1.5rem; }
+    .sub { color: var(--gold); font-size: 0.9rem; margin-top: 4px; }
+    .top-actions { display: flex; gap: 8px; flex-wrap: wrap; }
     button {
-      cursor: pointer; border: 1px solid var(--border); border-radius: 8px;
-      padding: 8px 11px; font-weight: 600; font-size: 0.84rem; background: var(--card); color: var(--text);
+      background: var(--card); color: var(--text); border: 1px solid var(--border);
+      padding: 8px 12px; border-radius: 8px; cursor: pointer; font-weight: 600; font-size: 0.85rem;
     }
-    button.primary { background: var(--gold); color: #111; border-color: var(--gold); width: 100%; margin-top: 14px; padding: 10px; }
-    button.danger { border-color: var(--bad); color: #ff8b85; }
-    button.warn { border-color: var(--warn); color: #f2cc60; }
-    button.ok { border-color: var(--ok); color: #7ee787; }
-    .filters { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
-    .filters button.active { background: var(--gold); color: #111; border-color: var(--gold); }
-    .slip {
-      border: 1px dashed var(--border); border-radius: 12px; padding: 14px; margin-bottom: 12px;
-      background: var(--card);
+    button:hover { border-color: var(--gold); }
+    .btn-primary { background: var(--gold); color: #111827; border-color: var(--gold); width: 100%; padding: 10px; font-size: 0.95rem; }
+    .btn-warn { background: #3b2d12; border-color: var(--amber); color: #fde68a; }
+    .btn-danger { background: #3b1518; border-color: var(--red); color: #fecaca; }
+    .btn-ok { background: #123524; border-color: var(--green); color: #bbf7d0; }
+
+    .kpis {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 12px; margin: 18px 0;
     }
-    .slip-top { display: flex; justify-content: space-between; gap: 10px; align-items: flex-start; }
-    .badge { font-size: 0.74rem; padding: 3px 8px; border-radius: 999px; font-weight: 700; text-transform: uppercase; white-space: nowrap; }
-    .ON_TIME { background: rgba(46,160,67,.18); color: #7ee787; }
-    .HOLD_DOC { background: rgba(210,153,34,.2); color: #f2cc60; }
-    .BREACHED { background: rgba(248,81,73,.2); color: #ff8b85; }
-    .ESCALATED { background: rgba(229,184,75,.2); color: var(--gold); }
-    .RESOLVED { background: rgba(154,167,184,.2); color: #cbd5e1; }
-    .meta { color: var(--muted); font-size: 0.84rem; margin: 6px 0 8px; }
-    .stub-strip {
-      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px;
-      background: #12161c; border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px; margin: 8px 0 10px;
-      font-size: 0.8rem; color: var(--muted);
+    .kpi {
+      background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 14px;
     }
-    .barcode {
-      height: 24px; width: 110px; border-radius: 4px;
-      background: repeating-linear-gradient(90deg, #f3f6fa 0 2px, transparent 2px 4px, #f3f6fa 4px 5px, transparent 5px 8px);
-      opacity: 0.85;
+    .kpi .label { font-size: 0.75rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; }
+    .kpi .val { font-size: 1.8rem; font-weight: 700; margin-top: 4px; }
+
+    .main {
+      display: grid; grid-template-columns: 340px 1fr; gap: 16px; align-items: start;
     }
-    .actions { display: flex; flex-wrap: wrap; gap: 7px; }
-    .log { margin-top: 10px; padding-top: 8px; border-top: 1px solid var(--border); font-size: 0.8rem; color: var(--muted); }
-    .log div { margin: 3px 0; }
-    .modal-backdrop {
-      position: fixed; inset: 0; background: rgba(0,0,0,.72); display: none;
-      align-items: center; justify-content: center; padding: 16px; z-index: 50;
+    @media (max-width: 880px) { .main { grid-template-columns: 1fr; } }
+
+    .panel {
+      background: var(--panel); border: 1px solid var(--border); border-radius: 12px; padding: 16px;
     }
-    .modal-backdrop.open { display: flex; }
-    .receipt-paper {
-      width: 100%; max-width: 380px; background: #faf8f2; color: #141619;
-      border-radius: 10px; padding: 18px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-      box-shadow: 0 20px 60px rgba(0,0,0,.5);
+    .panel h2 { margin: 0 0 4px; font-size: 1.15rem; }
+    .hint { color: var(--muted); font-size: 0.82rem; margin-bottom: 14px; }
+    label { display: block; font-size: 0.8rem; color: var(--muted); margin: 10px 0 4px; }
+    input, select {
+      width: 100%; padding: 9px 10px; border-radius: 8px;
+      background: var(--bg); color: var(--text); border: 1px solid var(--border);
     }
-    .receipt-paper hr { border: 0; border-top: 1px dashed #444; margin: 10px 0; }
-    @media print {
-      body * { visibility: hidden; }
-      .receipt-paper, .receipt-paper * { visibility: visible; }
-      .receipt-paper { position: fixed; left: 0; top: 0; box-shadow: none; }
+
+    .filters { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 14px; }
+    .filters button.active { background: var(--gold); color: #111827; border-color: var(--gold); }
+
+    .slip-card {
+      background: var(--card); border: 1px solid var(--border); border-radius: 10px;
+      padding: 14px; margin-bottom: 12px;
+    }
+    .slip-head { display: flex; justify-content: space-between; gap: 8px; align-items: center; flex-wrap: wrap; }
+    .slip-title { font-weight: 700; font-size: 1rem; color: var(--gold); }
+    .badge {
+      padding: 3px 8px; border-radius: 999px; font-size: 0.72rem; font-weight: 700; text-transform: uppercase;
+    }
+    .b-ontime { background: #123524; color: #86efac; }
+    .b-hold { background: #3b2d12; color: #fde68a; }
+    .b-breached, .b-escalated { background: #3b1518; color: #fca5a5; }
+    .b-resolved { background: #112d42; color: #7dd3fc; }
+    .meta { color: var(--muted); font-size: 0.84rem; margin: 4px 0; }
+    .sms-bar {
+      background: var(--bg); border: 1px dashed var(--border); border-radius: 8px;
+      padding: 7px 10px; font-family: ui-monospace, monospace; font-size: 0.8rem; margin: 8px 0;
+    }
+    .actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+    .logs { margin: 8px 0 0; padding-left: 18px; color: var(--muted); font-size: 0.78rem; }
+
+    dialog {
+      background: var(--panel); color: var(--text); border: 1px solid var(--gold);
+      border-radius: 12px; padding: 18px; max-width: 420px; width: 92%;
+    }
+    dialog::backdrop { background: rgba(0, 0, 0, 0.7); }
+    .stub-box {
+      border: 1px dashed var(--muted); border-radius: 8px; padding: 12px;
+      font-family: ui-monospace, monospace; font-size: 0.84rem; margin: 10px 0; line-height: 1.5;
     }
   </style>
 </head>
 <body>
-  <div class="wrap">
-    <header>
-      <div>
-        <h1>SewaSlip v2</h1>
-        <div class="tag">Receipt Stub · SLA Escalation · Missing-Doc Stamp · SMS Fallback</div>
-      </div>
-      <div class="top-actions">
-        <button onclick="exportJSON()">Export Audit JSON</button>
-        <button onclick="resetDemo()">Reset Demo Data</button>
-      </div>
-    </header>
-
-    <section class="kpis" id="kpis"></section>
-
-    <div class="grid">
-      <form class="panel" onsubmit="issueSlip(event)">
-        <h2 style="margin:0 0 4px;font-size:1.1rem;">Issue Counter Slip</h2>
-        <div class="meta" style="margin:0;">Locks SLA timer, official fee & SMS/USSD check code.</div>
-
-        <label>Service Type</label>
-        <select id="serviceSelect" onchange="syncFee()">
-          <option value="Citizenship Recommendation|24|150">Citizenship Recommendation (24h SLA · NPR 150)</option>
-          <option value="Business Renewal|48|1200">Business Renewal (48h SLA · NPR 1,200)</option>
-          <option value="Tax Clearance Certificate|72|500">Tax Clearance Certificate (72h SLA · NPR 500)</option>
-          <option value="Ward Complaint / Road Patch|36|0">Ward Complaint / Road Patch (36h SLA · NPR 0)</option>
-        </select>
-
-        <label>Ward / Palika Desk</label>
-        <input id="wardInput" value="Butwal Sub-Metro · Ward 8" required />
-
-        <label>Reference Code / Citizen Tag</label>
-        <input id="refInput" placeholder="e.g. DCF-2083" required />
-
-        <label>Expected Official Fee (NPR)</label>
-        <input id="feeInput" type="number" value="150" min="0" required />
-
-        <button class="primary" type="submit">Issue Receipt + SMS Code</button>
-      </form>
-
-      <section class="panel">
-        <div class="filters" id="filters"></div>
-        <div id="slipsList"></div>
-      </section>
+<div class="wrap">
+  <header>
+    <div>
+      <h1>SewaSlip v2</h1>
+      <div class="sub" id="subtitle">Receipt Stub · SLA Escalation · Missing-Doc Stamp · SMS Fallback</div>
     </div>
+    <div class="top-actions">
+      <button id="langBtn">नेपाली</button>
+      <button id="exportJsonBtn">Export Audit JSON</button>
+      <button id="exportCsvBtn">Export CSV</button>
+      <button id="resetBtn">Reset Demo Data</button>
+    </div>
+  </header>
+
+  <section class="kpis">
+    <div class="kpi"><div class="label" data-k="total">TOTAL RECEIPTS</div><div class="val" id="kTotal">0</div></div>
+    <div class="kpi"><div class="label" data-k="breached">SLA BREACHED</div><div class="val" id="kBreached">0</div></div>
+    <div class="kpi"><div class="label" data-k="escalated">ESCALATED</div><div class="val" id="kEscalated">0</div></div>
+    <div class="kpi"><div class="label" data-k="resolved">RESOLVED W/ PROOF</div><div class="val" id="kResolved">0</div></div>
+  </section>
+
+  <div class="main">
+    <section class="panel">
+      <h2 id="formTitle">Issue Counter Slip</h2>
+      <div class="hint" id="formHint">Locks SLA timer, official fee & SMS/USSD check code.</div>
+
+      <label for="serviceType" id="lblService">Service Type</label>
+      <select id="serviceType">
+        <option value="citizenship">Citizenship Recommendation (24h SLA · NPR 150)</option>
+        <option value="business">Business Renewal (48h SLA · NPR 1,200)</option>
+        <option value="tax">Tax Clearance Certificate (72h SLA · NPR 500)</option>
+        <option value="complaint">Ward Complaint / Road Patch (36h SLA · NPR 0)</option>
+      </select>
+
+      <label for="deskInput" id="lblDesk">Ward / Palika Desk</label>
+      <input id="deskInput" value="Butwal Sub-Metro · Ward 8" />
+
+      <label for="refInput" id="lblRef">Reference Code / Citizen Tag</label>
+      <input id="refInput" placeholder="e.g. CIT-809" />
+
+      <label for="feeInput" id="lblFee">Expected Official Fee (NPR)</label>
+      <input id="feeInput" type="number" value="150" />
+
+      <div style="margin-top: 14px;">
+        <button class="btn-primary" id="issueBtn">Issue Receipt + SMS Code</button>
+      </div>
+    </section>
+
+    <section class="panel">
+      <div class="filters" id="filters"></div>
+      <div id="slipList"></div>
+    </section>
   </div>
+</div>
 
-  <div class="modal-backdrop" id="stubModal" onclick="if(event.target===this)closeStub()">
-    <div class="receipt-paper" id="stubContent"></div>
+<dialog id="stubDialog">
+  <h3 style="margin:0 0 6px;">Receipt Stub</h3>
+  <div class="stub-box" id="stubContent"></div>
+  <div style="display:flex; gap:8px; justify-content:flex-end;">
+    <button onclick="window.print()">Print</button>
+    <button onclick="document.getElementById('stubDialog').close()">Close</button>
   </div>
+</dialog>
 
-  <script>
-    const STORAGE_KEY = "sewaslip_v2";
-    const LEVELS = ["Ward Desk", "Department Head", "Public Audit Feed"];
-    let activeFilter = "ALL";
+<script>
+  const SERVICES = {
+    citizenship: { name: "Citizenship Recommendation", slaHours: 24, fee: 150 },
+    business: { name: "Business Renewal", slaHours: 48, fee: 1200 },
+    tax: { name: "Tax Clearance Certificate", slaHours: 72, fee: 500 },
+    complaint: { name: "Ward Complaint / Road Patch", slaHours: 36, fee: 0 }
+  };
 
-    const SEED = [
-      {
-        id: "SLIP-901",
-        ussdCode: "*321*901#",
-        service: "Business Renewal",
-        ward: "Butwal Sub-Metro · Ward 8",
-        ref: "DCF-2083",
-        fee: 1200,
-        slaHours: 48,
-        elapsedHours: 54,
-        levelIdx: 1,
-        flaggedFee: false,
-        missingDoc: "",
-        status: "ESCALATED",
-        logs: ["Issued at Ward Desk (48h SLA)", "Auto-breached at +54h", "Escalated to Department Head"]
-      },
-      {
-        id: "SLIP-902",
-        ussdCode: "*321*902#",
-        service: "Citizenship Recommendation",
-        ward: "Tilottama · Ward 5",
-        ref: "CIT-412",
-        fee: 150,
-        slaHours: 24,
-        elapsedHours: 6,
-        levelIdx: 0,
-        flaggedFee: false,
-        missingDoc: "",
-        status: "ON_TIME",
-        logs: ["Issued at Ward Desk (24h SLA)"]
-      }
-    ];
+  const I18N = {
+    en: {
+      subtitle: "Receipt Stub · SLA Escalation · Missing-Doc Stamp · SMS Fallback",
+      formTitle: "Issue Counter Slip",
+      formHint: "Locks SLA timer, official fee & SMS/USSD check code.",
+      lblService: "Service Type",
+      lblDesk: "Ward / Palika Desk",
+      lblRef: "Reference Code / Citizen Tag",
+      lblFee: "Expected Official Fee (NPR)",
+      issueBtn: "Issue Receipt + SMS Code",
+      langBtn: "नेपाली"
+    },
+    ne: {
+      subtitle: "रसिद स्लिप · समयसीमा (SLA) अलर्ट · कागजात अपुग स्ट्याम्प · SMS/USSD जाँच",
+      formTitle: "काउन्टर स्लिप जारी गर्नुहोस्",
+      formHint: "समयसीमा, आधिकारिक शुल्क र SMS/USSD कोड लक गर्दछ।",
+      lblService: "सेवाको प्रकार",
+      lblDesk: "वडा / पालिका डेस्क",
+      lblRef: "रेफरेन्स कोड / नागरिक ट्याग",
+      lblFee: "तोकिएको सरकारी शुल्क (रु.)",
+      issueBtn: "रसिद + SMS कोड जारी गर्नुहोस्",
+      langBtn: "English"
+    }
+  };
 
-    function loadSlips() {
+  const STORAGE_KEY = "sewaslip_v2_data";
+  let lang = "en";
+  let activeFilter = "ALL";
+
+  const DEFAULT_SLIPS = [
+    {
+      id: "SLIP-901",
+      serviceKey: "business",
+      serviceName: "Business Renewal",
+      desk: "Butwal Sub-Metro · Ward 8",
+      ref: "DCF-2083",
+      fee: 1200,
+      officialFee: 1200,
+      slaHours: 48,
+      elapsedHours: 54,
+      tier: "Department Head",
+      status: "ESCALATED",
+      feeFlag: false,
+      ussd: "*321*901#",
+      logs: [
+        "Issued at Ward Desk (48h SLA)",
+        "Auto-breached at +54h",
+        "Escalated to Department Head"
+      ]
+    },
+    {
+      id: "SLIP-902",
+      serviceKey: "citizenship",
+      serviceName: "Citizenship Recommendation",
+      desk: "Tilottama · Ward 5",
+      ref: "CIT-412",
+      fee: 150,
+      officialFee: 150,
+      slaHours: 24,
+      elapsedHours: 6,
+      tier: "Ward Desk",
+      status: "ON TIME",
+      feeFlag: false,
+      ussd: "*321*902#",
+      logs: ["Issued at Ward Desk (24h SLA)"]
+    }
+  ];
+
+  let slips = loadData();
+
+  function loadData() {
+    try {
       const raw = localStorage.getItem(STORAGE_KEY);
-      if (!raw) {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(SEED));
-        return structuredClone(SEED);
-      }
-      return JSON.parse(raw);
+      return raw ? JSON.parse(raw) : structuredClone(DEFAULT_SLIPS);
+    } catch {
+      return structuredClone(DEFAULT_SLIPS);
+    }
+  }
+
+  function saveData() {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(slips));
+  }
+
+  function nextSlipId() {
+    const nums = slips.map(s => parseInt(s.id.replace("SLIP-", ""), 10)).filter(n => !isNaN(n));
+    return "SLIP-" + ((nums.length ? Math.max(...nums) : 900) + 1);
+  }
+
+  function render() {
+    // KPIs
+    document.getElementById("kTotal").textContent = slips.length;
+    document.getElementById("kBreached").textContent = slips.filter(s => s.status === "BREACHED" || s.elapsedHours > s.slaHours).length;
+    document.getElementById("kEscalated").textContent = slips.filter(s => s.status === "ESCALATED").length;
+    document.getElementById("kResolved").textContent = slips.filter(s => s.status === "RESOLVED").length;
+
+    // Filters
+    const filterList = ["ALL", "ON TIME", "HOLD DOC", "BREACHED", "ESCALATED", "RESOLVED"];
+    const fEl = document.getElementById("filters");
+    fEl.innerHTML = filterList.map(f =>
+      `<button class="${activeFilter === f ? "active" : ""}" onclick="setFilter('${f}')">${f}</button>`
+    ).join("");
+
+    // Cards
+    const filtered = activeFilter === "ALL" ? slips : slips.filter(s => s.status === activeFilter);
+    const listEl = document.getElementById("slipList");
+    if (!filtered.length) {
+      listEl.innerHTML = `<div class="hint">No slips in "${activeFilter}".</div>`;
+      return;
     }
 
-    function saveSlips(data) {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
-      render();
-    }
+    listEl.innerHTML = filtered.map(s => {
+      const over = s.elapsedHours - s.slaHours;
+      const slaText = over > 0 ? `${s.elapsedHours}h (${over}h over)` : `${s.elapsedHours}h / ${s.slaHours}h`;
+      const badgeClass =
+        s.status === "ON TIME" ? "b-ontime" :
+        s.status === "HOLD DOC" ? "b-hold" :
+        s.status === "RESOLVED" ? "b-resolved" : "b-escalated";
 
-    function resetDemo() {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(SEED));
-      activeFilter = "ALL";
-      render();
-    }
-
-    function exportJSON() {
-      const blob = new Blob([JSON.stringify(loadSlips(), null, 2)], { type: "application/json" });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement("a");
-      a.href = url;
-      a.download = "sewaslip-audit-ledger.json";
-      a.click();
-      URL.revokeObjectURL(url);
-    }
-
-    function syncFee() {
-      const [, , fee] = document.getElementById("serviceSelect").value.split("|");
-      document.getElementById("feeInput").value = fee;
-    }
-
-    function issueSlip(e) {
-      e.preventDefault();
-      const [service, slaHours] = document.getElementById("serviceSelect").value.split("|");
-      const slips = loadSlips();
-      const num = Math.floor(100 + Math.random() * 900);
-      slips.unshift({
-        id: "SLIP-" + num,
-        ussdCode: `*321*${num}#`,
-        service,
-        ward: document.getElementById("wardInput").value.trim(),
-        ref: document.getElementById("refInput").value.trim(),
-        fee: Number(document.getElementById("feeInput").value || 0),
-        slaHours: Number(slaHours),
-        elapsedHours: 0,
-        levelIdx: 0,
-        flaggedFee: false,
-        missingDoc: "",
-        status: "ON_TIME",
-        logs: [`${new Date().toLocaleTimeString()} — Receipt issued (SLA ${slaHours}h, SMS/USSD *321*${num}#)`]
-      });
-      document.getElementById("refInput").value = "";
-      saveSlips(slips);
-    }
-
-    function simulateBreach(id) {
-      const slips = loadSlips();
-      const s = slips.find(x => x.id === id);
-      if (!s || s.status === "RESOLVED") return;
-      s.elapsedHours += 48;
-      s.status = s.levelIdx > 0 ? "ESCALATED" : "BREACHED";
-      s.logs.push(`${new Date().toLocaleTimeString()} — Simulated +48h delay (SLA breached)`);
-      saveSlips(slips);
-    }
-
-    function stampMissingDoc(id) {
-      const doc = prompt("Missing-Doc Stamp (Zero-Wasted-Trip pass) — which document is needed?");
-      if (!doc || !doc.trim()) return;
-      const slips = loadSlips();
-      const s = slips.find(x => x.id === id);
-      if (!s || s.status === "RESOLVED") return;
-      s.missingDoc = doc.trim();
-      s.status = "HOLD_DOC";
-      s.logs.push(`${new Date().toLocaleTimeString()} — Paused SLA (No penalty): Missing "${s.missingDoc}"`);
-      saveSlips(slips);
-    }
-
-    function escalateSlip(id) {
-      const slips = loadSlips();
-      const s = slips.find(x => x.id === id);
-      if (!s || s.status === "RESOLVED") return;
-      s.levelIdx = Math.min(LEVELS.length - 1, s.levelIdx + 1);
-      s.status = "ESCALATED";
-      s.logs.push(`${new Date().toLocaleTimeString()} — Escalated to ${LEVELS[s.levelIdx]}`);
-      saveSlips(slips);
-    }
-
-    function flagFee(id) {
-      const slips = loadSlips();
-      const s = slips.find(x => x.id === id);
-      if (!s || s.status === "RESOLVED") return;
-      s.flaggedFee = true;
-      s.status = "ESCALATED";
-      s.logs.push(`${new Date().toLocaleTimeString()} — Fee mismatch flagged by citizen`);
-      saveSlips(slips);
-    }
-
-    function resolveSlip(id) {
-      const note = prompt("Enter mandatory resolution proof note (e.g. Approved #104, fee verified):");
-      if (!note || !note.trim()) return;
-      const slips = loadSlips();
-      const s = slips.find(x => x.id === id);
-      if (!s) return;
-      s.status = "RESOLVED";
-      s.logs.push(`${new Date().toLocaleTimeString()} — Resolved: ${note.trim()}`);
-      saveSlips(slips);
-    }
-
-    function openStub(id) {
-      const s = loadSlips().find(x => x.id === id);
-      if (!s) return;
-      document.getElementById("stubContent").innerHTML = `
-        <div style="text-align:center;">
-          <strong>SEWASLIP · TRUTH STUB</strong><br/>
-          <small>${s.ward}</small>
-        </div>
-        <hr/>
-        <div><b>ID:</b> ${s.id}  |  <b>USSD:</b> ${s.ussdCode}</div>
-        <div><b>Service:</b> ${s.service}</div>
-        <div><b>Ref:</b> ${s.ref}  |  <b>Fee:</b> NPR ${s.fee}</div>
-        <div><b>SLA:</b> ${s.slaHours}h (Elapsed: ${s.elapsedHours}h)</div>
-        <div><b>Status:</b> ${s.status} · ${LEVELS[s.levelIdx]}</div>
-        ${s.missingDoc ? `<div><b>Return w/:</b> ${s.missingDoc}</div>` : ""}
-        <hr/>
-        <div style="display:flex;justify-content:center;margin:10px 0;"><div class="barcode" style="filter:invert(1);width:180px;height:36px;"></div></div>
-        <div style="display:flex;gap:8px;margin-top:12px;">
-          <button style="flex:1;background:#111;color:#fff;" onclick="window.print()">Print Stub</button>
-          <button style="flex:1;" onclick="closeStub()">Close</button>
-        </div>
+      return `
+        <article class="slip-card">
+          <div class="slip-head">
+            <div class="slip-title">${s.id} · ${s.serviceName} ${s.feeFlag ? "⚠️ FEE FLAG" : ""}</div>
+            <span class="badge ${badgeClass}">${s.status}</span>
+          </div>
+          <div class="meta">${s.desk} · Ref: ${s.ref} · Fee: NPR ${s.fee}</div>
+          <div class="sms-bar">SMS/USSD: ${s.ussd} · SLA ${slaText} · Tier: ${s.tier}</div>
+          <div class="actions">
+            <button onclick="openStub('${s.id}')">Receipt Stub</button>
+            <button onclick="addHours('${s.id}', 48)">+48h Breach</button>
+            <button class="btn-warn" onclick="missingDoc('${s.id}')">Missing-Doc Stamp</button>
+            <button onclick="escalate('${s.id}')">Escalate Tier</button>
+            <button class="btn-danger" onclick="flagFee('${s.id}')">Flag Fee</button>
+            <button class="btn-ok" onclick="resolveSlip('${s.id}')">Resolve w/ Proof</button>
+          </div>
+          <ul class="logs">${s.logs.map(l => `<li>${l}</li>`).join("")}</ul>
+        </article>
       `;
-      document.getElementById("stubModal").classList.add("open");
+    }).join("");
+  }
+
+  window.setFilter = (f) => { activeFilter = f; render(); };
+
+  function getSlip(id) { return slips.find(s => s.id === id); }
+
+  window.openStub = (id) => {
+    const s = getSlip(id);
+    if (!s) return;
+    document.getElementById("stubContent").innerHTML = `
+      <strong>${s.id}</strong> — ${s.serviceName}<br>
+      Desk: ${s.desk}<br>
+      Ref: ${s.ref}<br>
+      Official Fee: NPR ${s.officialFee} (Charged: NPR ${s.fee})<br>
+      SLA: ${s.slaHours}h | Status: <strong>${s.status}</strong><br>
+      USSD Check: <strong>${s.ussd}</strong>
+    `;
+    document.getElementById("stubDialog").showModal();
+  };
+
+  window.addHours = (id, h) => {
+    const s = getSlip(id);
+    if (!s || s.status === "RESOLVED") return;
+    s.elapsedHours += h;
+    if (s.elapsedHours > s.slaHours && s.status !== "ESCALATED") {
+      s.status = "BREACHED";
     }
+    s.logs.push(`Clock advanced +${h}h (now ${s.elapsedHours}h)`);
+    saveData(); render();
+  };
 
-    function closeStub() {
-      document.getElementById("stubModal").classList.remove("open");
-    }
+  window.missingDoc = (id) => {
+    const s = getSlip(id);
+    if (!s || s.status === "RESOLVED") return;
+    const note = prompt("Which document is missing?", "Citizenship photocopy");
+    if (!note) return;
+    s.status = "HOLD DOC";
+    s.logs.push(`Missing-Doc Stamp: ${note}`);
+    saveData(); render();
+  };
 
-    function render() {
-      const slips = loadSlips();
-      const overdue = slips.filter(s => s.elapsedHours > s.slaHours && s.status !== "RESOLVED" && s.status !== "HOLD_DOC").length;
-      const escalated = slips.filter(s => s.status === "ESCALATED").length;
-      const resolved = slips.filter(s => s.status === "RESOLVED").length;
+  window.escalate = (id) => {
+    const s = getSlip(id);
+    if (!s || s.status === "RESOLVED") return;
+    s.status = "ESCALATED";
+    s.tier = "Department Head";
+    s.logs.push("Escalated to Department Head");
+    saveData(); render();
+  };
 
-      document.getElementById("kpis").innerHTML = `
-        <div class="kpi"><span class="tag">TOTAL RECEIPTS</span><b>${slips.length}</b></div>
-        <div class="kpi"><span class="tag">SLA BREACHED</span><b>${overdue}</b></div>
-        <div class="kpi"><span class="tag">ESCALATED</span><b>${escalated}</b></div>
-        <div class="kpi"><span class="tag">RESOLVED W/ PROOF</span><b>${resolved}</b></div>
-      `;
+  window.flagFee = (id) => {
+    const s = getSlip(id);
+    if (!s) return;
+    s.feeFlag = !s.feeFlag;
+    s.logs.push(s.feeFlag ? "Flagged suspicious extra fee" : "Fee flag cleared");
+    saveData(); render();
+  };
 
-      const tabs = ["ALL", "ON_TIME", "HOLD_DOC", "BREACHED", "ESCALATED", "RESOLVED"];
-      document.getElementById("filters").innerHTML = tabs.map(t =>
-        `<button class="${activeFilter === t ? "active" : ""}" onclick="activeFilter='${t}';render()">${t.replace("_"," ")}</button>`
-      ).join("");
+  window.resolveSlip = (id) => {
+    const s = getSlip(id);
+    if (!s) return;
+    const proof = prompt("Enter handover proof / receipt note:", "Signed & handed over at counter");
+    if (!proof) return;
+    s.status = "RESOLVED";
+    s.logs.push(`Resolved w/ Proof: ${proof}`);
+    saveData(); render();
+  };
 
-      const filtered = slips.filter(s => activeFilter === "ALL" || s.status === activeFilter);
-      document.getElementById("slipsList").innerHTML = filtered.map(s => {
-        const over = Math.max(0, s.elapsedHours - s.slaHours);
-        return `
-          <article class="slip">
-            <div class="slip-top">
-              <div>
-                <strong>${s.id} · ${s.service}</strong>
-                <div class="meta">${s.ward} · Ref: <code>${s.ref}</code> · Fee: NPR ${s.fee}${s.flaggedFee ? " · <b>FEE FLAGGED</b>" : ""}</div>
-              </div>
-              <span class="badge ${s.status}">${s.status.replace("_"," ")}</span>
-            </div>
-            <div class="stub-strip">
-              <span>SMS/USSD: <b>${s.ussdCode}</b> · SLA ${s.slaHours}h / ${s.elapsedHours}h ${over && s.status !== "HOLD_DOC" ? `(${over}h over)` : ""} · Tier: <b>${LEVELS[s.levelIdx]}</b></span>
-              <div class="barcode" title="Receipt Stub Scan Code"></div>
-            </div>
-            ${s.missingDoc ? `<div class="meta" style="color:#f2cc60;"><b>Missing-Doc Stamp:</b> Return with ${s.missingDoc} (SLA pause active)</div>` : ""}
-            <div class="actions">
-              <button onclick="openStub('${s.id}')">Receipt Stub</button>
-              <button onclick="simulateBreach('${s.id}')">+48h Breach</button>
-              <button class="warn" onclick="stampMissingDoc('${s.id}')">Missing-Doc Stamp</button>
-              <button onclick="escalateSlip('${s.id}')">Escalate Tier</button>
-              <button class="danger" onclick="flagFee('${s.id}')">Flag Fee</button>
-              <button class="ok" onclick="resolveSlip('${s.id}')">Resolve w/ Proof</button>
-            </div>
-            <div class="log">${s.logs.map(l => `<div>• ${l}</div>`).join("")}</div>
-          </article>
-        `;
-      }).join("") || `<div class="meta">No receipts in this view.</div>`;
-    }
+  // Form events
+  document.getElementById("serviceType").addEventListener("change", (e) => {
+    const svc = SERVICES[e.target.value];
+    if (svc) document.getElementById("feeInput").value = svc.fee;
+  });
 
-    render();
-  </script>
+  document.getElementById("issueBtn").addEventListener("click", () => {
+    const key = document.getElementById("serviceType").value;
+    const svc = SERVICES[key];
+    const desk = document.getElementById("deskInput").value.trim() || "Ward Desk";
+    const ref = document.getElementById("refInput").value.trim() || "REF-" + Math.floor(100 + Math.random() * 900);
+    const fee = Number(document.getElementById("feeInput").value || 0);
+    const id = nextSlipId();
+    const num = id.replace("SLIP-", "");
+
+    slips.unshift({
+      id,
+      serviceKey: key,
+      serviceName: svc.name,
+      desk,
+      ref,
+      fee,
+      officialFee: svc.fee,
+      slaHours: svc.slaHours,
+      elapsedHours: 0,
+      tier: "Ward Desk",
+      status: "ON TIME",
+      feeFlag: fee > svc.fee,
+      ussd: `*321*${num}#`,
+      logs: [`Issued at ${desk} (${svc.slaHours}h SLA)`]
+    });
+    if (fee > svc.fee) slips[0].logs.push(`Fee mismatch alert (Official NPR ${svc.fee} vs Charged NPR ${fee})`);
+    document.getElementById("refInput").value = "";
+    saveData(); render();
+    openStub(id);
+  });
+
+  // Language toggle
+  document.getElementById("langBtn").addEventListener("click", () => {
+    lang = lang === "en" ? "ne" : "en";
+    const t = I18N[lang];
+    document.getElementById("subtitle").textContent = t.subtitle;
+    document.getElementById("formTitle").textContent = t.formTitle;
+    document.getElementById("formHint").textContent = t.formHint;
+    document.getElementById("lblService").textContent = t.lblService;
+    document.getElementById("lblDesk").textContent = t.lblDesk;
+    document.getElementById("lblRef").textContent = t.lblRef;
+    document.getElementById("lblFee").textContent = t.lblFee;
+    document.getElementById("issueBtn").textContent = t.issueBtn;
+    document.getElementById("langBtn").textContent = t.langBtn;
+  });
+
+  // Export JSON
+  document.getElementById("exportJsonBtn").addEventListener("click", () => {
+    const blob = new Blob([JSON.stringify(slips, null, 2)], { type: "application/json" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url; a.download = "sewaslip-audit.json"; a.click();
+    URL.revokeObjectURL(url);
+  });
+
+  // Export CSV
+  document.getElementById("exportCsvBtn").addEventListener("click", () => {
+    const headers = ["id", "serviceName", "desk", "ref", "fee", "officialFee", "slaHours", "elapsedHours", "status", "ussd"];
+    const rows = slips.map(s => headers.map(h => `"${String(s[h] ?? "").replace(/"/g, '""')}"`).join(","));
+    const blob = new Blob([[headers.join(","), ...rows].join("\n")], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url; a.download = "sewaslip-audit.csv"; a.click();
+    URL.revokeObjectURL(url);
+  });
+
+  // Reset Demo Data
+  document.getElementById("resetBtn").addEventListener("click", () => {
+    if (!confirm("Reset demo data to default SLIP-901 and SLIP-902?")) return;
+    slips = structuredClone(DEFAULT_SLIPS);
+    saveData(); render();
+  });
+
+  render();
+</script>
 </body>
 </html>
