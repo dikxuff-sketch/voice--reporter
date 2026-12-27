@@ -1,207 +1,373 @@
 <!DOCTYPE html>
-<html lang="ne">
+<html lang="en">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>किन ढिलो? | Butwal Ward Pulse & SLA Board</title>
-  <script src="https://cdn.tailwindcss.com"></script>
-  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Devanagari:wght@400;500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <title>SewaSlip v2 — Public Service Receipt & SLA Escalation</title>
   <style>
-    body {
-      font-family: 'Noto Sans Devanagari', 'Inter', sans-serif;
+    :root {
+      --bg: #0e1116;
+      --panel: #161b22;
+      --card: #1d242e;
+      --border: #2d3748;
+      --text: #f3f6fa;
+      --muted: #9aa7b8;
+      --gold: #e5b84b;
+      --ok: #2ea043;
+      --warn: #d29922;
+      --bad: #f85149;
+    }
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+    body { margin: 0; background: var(--bg); color: var(--text); padding: 20px; }
+    .wrap { max-width: 1120px; margin: 0 auto; }
+    header { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px; align-items: center; margin-bottom: 18px; }
+    h1 { margin: 0; font-size: 1.5rem; letter-spacing: -0.02em; }
+    .tag { color: var(--gold); font-size: 0.85rem; }
+    .top-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+    .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px; margin-bottom: 18px; }
+    .kpi { background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 12px 14px; }
+    .kpi b { display: block; font-size: 1.4rem; margin-top: 4px; }
+    .grid { display: grid; grid-template-columns: 350px 1fr; gap: 16px; }
+    @media (max-width: 860px) { .grid { grid-template-columns: 1fr; } }
+    .panel { background: var(--panel); border: 1px solid var(--border); border-radius: 12px; padding: 16px; }
+    label { display: block; font-size: 0.8rem; color: var(--muted); margin-top: 10px; margin-bottom: 4px; }
+    select, input {
+      width: 100%; padding: 9px 10px; border-radius: 8px; border: 1px solid var(--border);
+      background: var(--bg); color: var(--text); font-size: 0.92rem;
+    }
+    button {
+      cursor: pointer; border: 1px solid var(--border); border-radius: 8px;
+      padding: 8px 11px; font-weight: 600; font-size: 0.84rem; background: var(--card); color: var(--text);
+    }
+    button.primary { background: var(--gold); color: #111; border-color: var(--gold); width: 100%; margin-top: 14px; padding: 10px; }
+    button.danger { border-color: var(--bad); color: #ff8b85; }
+    button.warn { border-color: var(--warn); color: #f2cc60; }
+    button.ok { border-color: var(--ok); color: #7ee787; }
+    .filters { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+    .filters button.active { background: var(--gold); color: #111; border-color: var(--gold); }
+    .slip {
+      border: 1px dashed var(--border); border-radius: 12px; padding: 14px; margin-bottom: 12px;
+      background: var(--card);
+    }
+    .slip-top { display: flex; justify-content: space-between; gap: 10px; align-items: flex-start; }
+    .badge { font-size: 0.74rem; padding: 3px 8px; border-radius: 999px; font-weight: 700; text-transform: uppercase; white-space: nowrap; }
+    .ON_TIME { background: rgba(46,160,67,.18); color: #7ee787; }
+    .HOLD_DOC { background: rgba(210,153,34,.2); color: #f2cc60; }
+    .BREACHED { background: rgba(248,81,73,.2); color: #ff8b85; }
+    .ESCALATED { background: rgba(229,184,75,.2); color: var(--gold); }
+    .RESOLVED { background: rgba(154,167,184,.2); color: #cbd5e1; }
+    .meta { color: var(--muted); font-size: 0.84rem; margin: 6px 0 8px; }
+    .stub-strip {
+      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px;
+      background: #12161c; border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px; margin: 8px 0 10px;
+      font-size: 0.8rem; color: var(--muted);
+    }
+    .barcode {
+      height: 24px; width: 110px; border-radius: 4px;
+      background: repeating-linear-gradient(90deg, #f3f6fa 0 2px, transparent 2px 4px, #f3f6fa 4px 5px, transparent 5px 8px);
+      opacity: 0.85;
+    }
+    .actions { display: flex; flex-wrap: wrap; gap: 7px; }
+    .log { margin-top: 10px; padding-top: 8px; border-top: 1px solid var(--border); font-size: 0.8rem; color: var(--muted); }
+    .log div { margin: 3px 0; }
+    .modal-backdrop {
+      position: fixed; inset: 0; background: rgba(0,0,0,.72); display: none;
+      align-items: center; justify-content: center; padding: 16px; z-index: 50;
+    }
+    .modal-backdrop.open { display: flex; }
+    .receipt-paper {
+      width: 100%; max-width: 380px; background: #faf8f2; color: #141619;
+      border-radius: 10px; padding: 18px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      box-shadow: 0 20px 60px rgba(0,0,0,.5);
+    }
+    .receipt-paper hr { border: 0; border-top: 1px dashed #444; margin: 10px 0; }
+    @media print {
+      body * { visibility: hidden; }
+      .receipt-paper, .receipt-paper * { visibility: visible; }
+      .receipt-paper { position: fixed; left: 0; top: 0; box-shadow: none; }
     }
   </style>
 </head>
-<body class="bg-slate-50 text-slate-800 min-h-screen flex flex-col">
-
-  <!-- Navbar -->
-  <header class="bg-white border-b border-slate-200 sticky top-0 z-30">
-    <div class="max-w-5xl mx-auto px-4 py-3 flex items-center justify-between gap-3">
-      <div class="flex items-center gap-3">
-        <div class="w-10 h-10 rounded-xl bg-blue-600 text-white flex items-center justify-center font-bold text-lg shadow-sm">
-          क
-        </div>
-        <div>
-          <h1 id="app-title" class="font-bold text-lg leading-tight text-slate-900">किन ढिलो?</h1>
-          <p id="app-subtitle" class="text-xs text-slate-500">बुटवल वडा नं. ८ • Ward Pulse & SLA Board</p>
-        </div>
-      </div>
-
-      <div class="flex items-center gap-2">
-        <button onclick="toggleLang()" id="lang-btn"
-          class="px-3 py-1.5 rounded-lg border border-slate-300 text-sm font-medium bg-slate-50 hover:bg-slate-100 transition">
-          English
-        </button>
-        <button onclick="openModal()" id="add-btn"
-          class="px-3.5 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-sm font-medium shadow-sm transition">
-          + समस्या टिपाऊ
-        </button>
-      </div>
-    </div>
-  </header>
-
-  <!-- Main Content -->
-  <main class="max-w-5xl mx-auto px-4 py-6 flex-1 w-full">
-
-    <!-- Stats Row -->
-    <section class="grid grid-cols-3 gap-3 mb-6">
-      <div class="bg-white border border-slate-200 rounded-xl p-4 shadow-sm">
-        <p id="stat-total-label" class="text-xs text-slate-500 font-medium">कुल गुनासो</p>
-        <p id="stat-total" class="text-2xl font-bold text-slate-900 mt-1">3</p>
-      </div>
-      <div class="bg-white border border-rose-200 rounded-xl p-4 shadow-sm">
-        <p id="stat-delay-label" class="text-xs text-rose-600 font-medium">ढिलो (कारणसहित)</p>
-        <p id="stat-delay" class="text-2xl font-bold text-rose-600 mt-1">1</p>
-      </div>
-      <div class="bg-white border border-emerald-200 rounded-xl p-4 shadow-sm">
-        <p id="stat-done-label" class="text-xs text-emerald-600 font-medium">समाधान भएको</p>
-        <p id="stat-done" class="text-2xl font-bold text-emerald-600 mt-1">1</p>
-      </div>
-    </section>
-
-    <!-- Intro Banner -->
-    <div class="bg-blue-50 border border-blue-100 rounded-xl p-4 mb-6 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+<body>
+  <div class="wrap">
+    <header>
       <div>
-        <h2 id="banner-title" class="font-semibold text-blue-900 text-sm">टोलको पल्स + जवाफदेहिता</h2>
-        <p id="banner-desc" class="text-xs text-blue-800 mt-0.5">
-          ३ जना छिमेकीले कन्फर्म गरेपछि समस्या स्वतः High Priority बन्छ। समयसीमा कटे वडाले कारण खुलाउनुपर्छ।
-        </p>
+        <h1>SewaSlip v2</h1>
+        <div class="tag">Receipt Stub · SLA Escalation · Missing-Doc Stamp · SMS Fallback</div>
       </div>
-      <span class="text-xs bg-white text-blue-700 border border-blue-200 px-2.5 py-1 rounded-full font-medium self-start sm:self-center">
-        Smart Cities • Demo MVP
-      </span>
-    </div>
-
-    <!-- Issue Cards List -->
-    <div id="cards-container" class="space-y-4"></div>
-
-  </main>
-
-  <!-- Footer -->
-  <footer class="bg-white border-t border-slate-200 py-4 text-center text-xs text-slate-500">
-    2nd HISSAN District Level Inter-School Hackathon 2083 • Innovate Nepal: Smart Cities & Digital Governance
-  </footer>
-
-  <!-- Modal for New Report -->
-  <div id="report-modal" class="fixed inset-0 bg-slate-900/50 hidden items-center justify-center p-4 z-50">
-    <div class="bg-white rounded-2xl max-w-md w-full p-5 shadow-xl">
-      <div class="flex items-center justify-between mb-4">
-        <h3 id="modal-title" class="font-bold text-lg text-slate-900">नयाँ समस्या टिपाउनुहोस्</h3>
-        <button onclick="closeModal()" class="text-slate-400 hover:text-slate-600 text-xl">&times;</button>
+      <div class="top-actions">
+        <button onclick="exportJSON()">Export Audit JSON</button>
+        <button onclick="resetDemo()">Reset Demo Data</button>
       </div>
-      <form onsubmit="submitIssue(event)" class="space-y-3">
-        <div>
-          <label id="lbl-title" class="block text-xs font-medium text-slate-700 mb-1">समस्याको शीर्षक</label>
-          <input id="input-title" required type="text" placeholder="जस्तै: सडक बत्ती बिग्रिएको"
-            class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" />
-        </div>
-        <div>
-          <label id="lbl-loc" class="block text-xs font-medium text-slate-700 mb-1">टोल / चोक</label>
-          <input id="input-loc" required type="text" placeholder="जस्तै: मिलनचोक, वडा ८"
-            class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" />
-        </div>
-        <div>
-          <label id="lbl-desc" class="block text-xs font-medium text-slate-700 mb-1">छोटो विवरण</label>
-          <textarea id="input-desc" required rows="2" placeholder="के समस्या छ छोटकरीमा लेख्नुहोस्..."
-            class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"></textarea>
-        </div>
-        <div class="flex justify-end gap-2 pt-2">
-          <button type="button" onclick="closeModal()" id="btn-cancel"
-            class="px-4 py-2 rounded-lg border border-slate-300 text-sm text-slate-700 hover:bg-slate-50">रद्द</button>
-          <button type="submit" id="btn-submit"
-            class="px-4 py-2 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-sm font-medium">पठाउनुहोस्</button>
-        </div>
+    </header>
+
+    <section class="kpis" id="kpis"></section>
+
+    <div class="grid">
+      <form class="panel" onsubmit="issueSlip(event)">
+        <h2 style="margin:0 0 4px;font-size:1.1rem;">Issue Counter Slip</h2>
+        <div class="meta" style="margin:0;">Locks SLA timer, official fee & SMS/USSD check code.</div>
+
+        <label>Service Type</label>
+        <select id="serviceSelect" onchange="syncFee()">
+          <option value="Citizenship Recommendation|24|150">Citizenship Recommendation (24h SLA · NPR 150)</option>
+          <option value="Business Renewal|48|1200">Business Renewal (48h SLA · NPR 1,200)</option>
+          <option value="Tax Clearance Certificate|72|500">Tax Clearance Certificate (72h SLA · NPR 500)</option>
+          <option value="Ward Complaint / Road Patch|36|0">Ward Complaint / Road Patch (36h SLA · NPR 0)</option>
+        </select>
+
+        <label>Ward / Palika Desk</label>
+        <input id="wardInput" value="Butwal Sub-Metro · Ward 8" required />
+
+        <label>Reference Code / Citizen Tag</label>
+        <input id="refInput" placeholder="e.g. DCF-2083" required />
+
+        <label>Expected Official Fee (NPR)</label>
+        <input id="feeInput" type="number" value="150" min="0" required />
+
+        <button class="primary" type="submit">Issue Receipt + SMS Code</button>
       </form>
+
+      <section class="panel">
+        <div class="filters" id="filters"></div>
+        <div id="slipsList"></div>
+      </section>
     </div>
   </div>
 
-  <script>
-    let currentLang = 'ne';
+  <div class="modal-backdrop" id="stubModal" onclick="if(event.target===this)closeStub()">
+    <div class="receipt-paper" id="stubContent"></div>
+  </div>
 
-    const issues = [
+  <script>
+    const STORAGE_KEY = "sewaslip_v2";
+    const LEVELS = ["Ward Desk", "Department Head", "Public Audit Feed"];
+    let activeFilter = "ALL";
+
+    const SEED = [
       {
-        id: 'BTL-801',
-        status: 'delayed',
-        confirmations: 3,
-        confirmedByMe: false,
-        slaHoursLeft: -6,
-        title: {
-          ne: 'ढल / नाला जाम भएर पानी जमेको',
-          en: 'Drainage blocked & waterlogging'
-        },
-        location: {
-          ne: 'सुक्खानगर चोक, वडा नं. ८',
-          en: 'Sukkhanagar Chowk, Ward 8'
-        },
-        desc: {
-          ne: 'बिहानैदेखि नाला भरिएर बाटोमा पानी जमेको छ, हिँड्न र मोटरसाइकल चलाउन गाह्रो।',
-          en: 'Water has been overflowing onto the road since morning, making it hard to commute.'
-        },
-        delayReason: {
-          ne: 'आज मर्मत टोली अर्को चोकको मुख्य लाइनमा व्यस्त छ; भोलि बिहान ९ बजे टोली आउने।',
-          en: 'Maintenance crew is occupied on another main line today; scheduled for tomorrow at 9 AM.'
-        }
+        id: "SLIP-901",
+        ussdCode: "*321*901#",
+        service: "Business Renewal",
+        ward: "Butwal Sub-Metro · Ward 8",
+        ref: "DCF-2083",
+        fee: 1200,
+        slaHours: 48,
+        elapsedHours: 54,
+        levelIdx: 1,
+        flaggedFee: false,
+        missingDoc: "",
+        status: "ESCALATED",
+        logs: ["Issued at Ward Desk (48h SLA)", "Auto-breached at +54h", "Escalated to Department Head"]
       },
       {
-        id: 'BTL-802',
-        status: 'progress',
-        confirmations: 2,
-        confirmedByMe: false,
-        slaHoursLeft: 14,
-        title: {
-          ne: 'फोहोर उठाउने गाडी समयमा नआएको',
-          en: 'Waste collection truck delayed'
-        },
-        location: {
-          ne: 'मिलनचोक भित्री गल्ली, वडा नं. ८',
-          en: 'Milanchowk Inner Lane, Ward 8'
-        },
-        desc: {
-          ne: 'बिहान ७ बजे आउनुपर्ने गाडी अझै आएको छैन।',
-          en: 'Truck scheduled for 7 AM has not arrived yet.'
-        },
-        delayReason: null
-      },
-      {
-        id: 'BTL-803',
-        status: 'resolved',
-        confirmations: 4,
-        confirmedByMe: true,
-        slaHoursLeft: 0,
-        title: {
-          ne: 'सडक बत्ती बिग्रिएको मर्मत',
-          en: 'Streetlight repair completed'
-        },
-        location: {
-          ne: 'राजमार्ग चौराहा नजिक, वडा नं. ८',
-          en: 'Near Rajmarg Chauraha, Ward 8'
-        },
-        desc: {
-          ne: 'राति अँध्यारो हुने समस्या हल भयो।',
-          en: 'Darkness issue at night has been fixed.'
-        },
-        delayReason: {
-          ne: 'बल्ब र तार फेरेर चालु गरियो।',
-          en: 'Bulb and wiring replaced and tested.'
-        }
+        id: "SLIP-902",
+        ussdCode: "*321*902#",
+        service: "Citizenship Recommendation",
+        ward: "Tilottama · Ward 5",
+        ref: "CIT-412",
+        fee: 150,
+        slaHours: 24,
+        elapsedHours: 6,
+        levelIdx: 0,
+        flaggedFee: false,
+        missingDoc: "",
+        status: "ON_TIME",
+        logs: ["Issued at Ward Desk (24h SLA)"]
       }
     ];
 
-    const i18n = {
-      ne: {
-        title: 'किन ढिलो?',
-        subtitle: 'बुटवल वडा नं. ८ • Ward Pulse & SLA Board',
-        langBtn: 'English',
-        addBtn: '+ समस्या टिपाऊ',
-        statTotal: 'कुल गुनासो',
-        statDelay: 'ढिलो (कारणसहित)',
-        statDone: 'समाधान भएको',
-        bannerTitle: 'टोलको पल्स + जवाफदेहिता',
-        bannerDesc: '३ जना छिमेकीले कन्फर्म गरेपछि समस्या स्वतः High Priority बन्छ। समयसीमा कटे वडाले कारण खुलाउनुपर्छ।',
-        delayed: 'ढिलो भएको',
-        progress: 'काम हुँदै',
-        resolved: 'समाधान भयो',
-        highPriority: 'उच्च प्राथमिकता',
-        confirmBtn: 'हो, यो समस्या छ',
-        confirmedBtn: 'कन्फर्म गरियो',
-        reasonLabel: '«किन ढिलो?» वडा
+    function loadSlips() {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (!raw) {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(SEED));
+        return structuredClone(SEED);
+      }
+      return JSON.parse(raw);
+    }
+
+    function saveSlips(data) {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+      render();
+    }
+
+    function resetDemo() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(SEED));
+      activeFilter = "ALL";
+      render();
+    }
+
+    function exportJSON() {
+      const blob = new Blob([JSON.stringify(loadSlips(), null, 2)], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "sewaslip-audit-ledger.json";
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    function syncFee() {
+      const [, , fee] = document.getElementById("serviceSelect").value.split("|");
+      document.getElementById("feeInput").value = fee;
+    }
+
+    function issueSlip(e) {
+      e.preventDefault();
+      const [service, slaHours] = document.getElementById("serviceSelect").value.split("|");
+      const slips = loadSlips();
+      const num = Math.floor(100 + Math.random() * 900);
+      slips.unshift({
+        id: "SLIP-" + num,
+        ussdCode: `*321*${num}#`,
+        service,
+        ward: document.getElementById("wardInput").value.trim(),
+        ref: document.getElementById("refInput").value.trim(),
+        fee: Number(document.getElementById("feeInput").value || 0),
+        slaHours: Number(slaHours),
+        elapsedHours: 0,
+        levelIdx: 0,
+        flaggedFee: false,
+        missingDoc: "",
+        status: "ON_TIME",
+        logs: [`${new Date().toLocaleTimeString()} — Receipt issued (SLA ${slaHours}h, SMS/USSD *321*${num}#)`]
+      });
+      document.getElementById("refInput").value = "";
+      saveSlips(slips);
+    }
+
+    function simulateBreach(id) {
+      const slips = loadSlips();
+      const s = slips.find(x => x.id === id);
+      if (!s || s.status === "RESOLVED") return;
+      s.elapsedHours += 48;
+      s.status = s.levelIdx > 0 ? "ESCALATED" : "BREACHED";
+      s.logs.push(`${new Date().toLocaleTimeString()} — Simulated +48h delay (SLA breached)`);
+      saveSlips(slips);
+    }
+
+    function stampMissingDoc(id) {
+      const doc = prompt("Missing-Doc Stamp (Zero-Wasted-Trip pass) — which document is needed?");
+      if (!doc || !doc.trim()) return;
+      const slips = loadSlips();
+      const s = slips.find(x => x.id === id);
+      if (!s || s.status === "RESOLVED") return;
+      s.missingDoc = doc.trim();
+      s.status = "HOLD_DOC";
+      s.logs.push(`${new Date().toLocaleTimeString()} — Paused SLA (No penalty): Missing "${s.missingDoc}"`);
+      saveSlips(slips);
+    }
+
+    function escalateSlip(id) {
+      const slips = loadSlips();
+      const s = slips.find(x => x.id === id);
+      if (!s || s.status === "RESOLVED") return;
+      s.levelIdx = Math.min(LEVELS.length - 1, s.levelIdx + 1);
+      s.status = "ESCALATED";
+      s.logs.push(`${new Date().toLocaleTimeString()} — Escalated to ${LEVELS[s.levelIdx]}`);
+      saveSlips(slips);
+    }
+
+    function flagFee(id) {
+      const slips = loadSlips();
+      const s = slips.find(x => x.id === id);
+      if (!s || s.status === "RESOLVED") return;
+      s.flaggedFee = true;
+      s.status = "ESCALATED";
+      s.logs.push(`${new Date().toLocaleTimeString()} — Fee mismatch flagged by citizen`);
+      saveSlips(slips);
+    }
+
+    function resolveSlip(id) {
+      const note = prompt("Enter mandatory resolution proof note (e.g. Approved #104, fee verified):");
+      if (!note || !note.trim()) return;
+      const slips = loadSlips();
+      const s = slips.find(x => x.id === id);
+      if (!s) return;
+      s.status = "RESOLVED";
+      s.logs.push(`${new Date().toLocaleTimeString()} — Resolved: ${note.trim()}`);
+      saveSlips(slips);
+    }
+
+    function openStub(id) {
+      const s = loadSlips().find(x => x.id === id);
+      if (!s) return;
+      document.getElementById("stubContent").innerHTML = `
+        <div style="text-align:center;">
+          <strong>SEWASLIP · TRUTH STUB</strong><br/>
+          <small>${s.ward}</small>
+        </div>
+        <hr/>
+        <div><b>ID:</b> ${s.id}  |  <b>USSD:</b> ${s.ussdCode}</div>
+        <div><b>Service:</b> ${s.service}</div>
+        <div><b>Ref:</b> ${s.ref}  |  <b>Fee:</b> NPR ${s.fee}</div>
+        <div><b>SLA:</b> ${s.slaHours}h (Elapsed: ${s.elapsedHours}h)</div>
+        <div><b>Status:</b> ${s.status} · ${LEVELS[s.levelIdx]}</div>
+        ${s.missingDoc ? `<div><b>Return w/:</b> ${s.missingDoc}</div>` : ""}
+        <hr/>
+        <div style="display:flex;justify-content:center;margin:10px 0;"><div class="barcode" style="filter:invert(1);width:180px;height:36px;"></div></div>
+        <div style="display:flex;gap:8px;margin-top:12px;">
+          <button style="flex:1;background:#111;color:#fff;" onclick="window.print()">Print Stub</button>
+          <button style="flex:1;" onclick="closeStub()">Close</button>
+        </div>
+      `;
+      document.getElementById("stubModal").classList.add("open");
+    }
+
+    function closeStub() {
+      document.getElementById("stubModal").classList.remove("open");
+    }
+
+    function render() {
+      const slips = loadSlips();
+      const overdue = slips.filter(s => s.elapsedHours > s.slaHours && s.status !== "RESOLVED" && s.status !== "HOLD_DOC").length;
+      const escalated = slips.filter(s => s.status === "ESCALATED").length;
+      const resolved = slips.filter(s => s.status === "RESOLVED").length;
+
+      document.getElementById("kpis").innerHTML = `
+        <div class="kpi"><span class="tag">TOTAL RECEIPTS</span><b>${slips.length}</b></div>
+        <div class="kpi"><span class="tag">SLA BREACHED</span><b>${overdue}</b></div>
+        <div class="kpi"><span class="tag">ESCALATED</span><b>${escalated}</b></div>
+        <div class="kpi"><span class="tag">RESOLVED W/ PROOF</span><b>${resolved}</b></div>
+      `;
+
+      const tabs = ["ALL", "ON_TIME", "HOLD_DOC", "BREACHED", "ESCALATED", "RESOLVED"];
+      document.getElementById("filters").innerHTML = tabs.map(t =>
+        `<button class="${activeFilter === t ? "active" : ""}" onclick="activeFilter='${t}';render()">${t.replace("_"," ")}</button>`
+      ).join("");
+
+      const filtered = slips.filter(s => activeFilter === "ALL" || s.status === activeFilter);
+      document.getElementById("slipsList").innerHTML = filtered.map(s => {
+        const over = Math.max(0, s.elapsedHours - s.slaHours);
+        return `
+          <article class="slip">
+            <div class="slip-top">
+              <div>
+                <strong>${s.id} · ${s.service}</strong>
+                <div class="meta">${s.ward} · Ref: <code>${s.ref}</code> · Fee: NPR ${s.fee}${s.flaggedFee ? " · <b>FEE FLAGGED</b>" : ""}</div>
+              </div>
+              <span class="badge ${s.status}">${s.status.replace("_"," ")}</span>
+            </div>
+            <div class="stub-strip">
+              <span>SMS/USSD: <b>${s.ussdCode}</b> · SLA ${s.slaHours}h / ${s.elapsedHours}h ${over && s.status !== "HOLD_DOC" ? `(${over}h over)` : ""} · Tier: <b>${LEVELS[s.levelIdx]}</b></span>
+              <div class="barcode" title="Receipt Stub Scan Code"></div>
+            </div>
+            ${s.missingDoc ? `<div class="meta" style="color:#f2cc60;"><b>Missing-Doc Stamp:</b> Return with ${s.missingDoc} (SLA pause active)</div>` : ""}
+            <div class="actions">
+              <button onclick="openStub('${s.id}')">Receipt Stub</button>
+              <button onclick="simulateBreach('${s.id}')">+48h Breach</button>
+              <button class="warn" onclick="stampMissingDoc('${s.id}')">Missing-Doc Stamp</button>
+              <button onclick="escalateSlip('${s.id}')">Escalate Tier</button>
+              <button class="danger" onclick="flagFee('${s.id}')">Flag Fee</button>
+              <button class="ok" onclick="resolveSlip('${s.id}')">Resolve w/ Proof</button>
+            </div>
+            <div class="log">${s.logs.map(l => `<div>• ${l}</div>`).join("")}</div>
+          </article>
+        `;
+      }).join("") || `<div class="meta">No receipts in this view.</div>`;
+    }
+
+    render();
+  </script>
+</body>
+</html> 
